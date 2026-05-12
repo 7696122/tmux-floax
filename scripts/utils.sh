@@ -5,9 +5,10 @@ envvar_value() {
 }
 
 # Resolve per-window session name.
-# If @floax-per-window is true (or unset), returns "<prefix>-<window_id>".
+# If @floax-per-window is true (or unset), returns "<prefix>-<window_index>".
 # Falls back to the global FLOAX_SESSION_NAME or default 'scratch'.
-# When called from inside the popup, uses ORIGIN_SESSION to get the correct window_id.
+# When called from inside the popup, uses ORIGIN_SESSION to get the correct window_index.
+# Uses window_index (numeric) instead of window_id (@N) to avoid '@' in session names.
 resolve_session_name() {
     local per_window
     per_window="$(tmux_option_or_fallback '@floax-per-window' 'true')"
@@ -17,22 +18,22 @@ resolve_session_name() {
         if [ -z "$prefix" ]; then
             prefix="$DEFAULT_SESSION_NAME"
         fi
-        local wid
-        # If inside popup (scratch session), use ORIGIN_SESSION to get the outer window_id
+        local widx
+        # If inside popup (scratch session), use ORIGIN_SESSION to get the outer window_index
         local origin
         origin="$(envvar_value ORIGIN_SESSION)"
         if [ -n "$origin" ]; then
             local current_session
             current_session=$(tmux display -p '#{session_name}')
             if [ "$current_session" != "$origin" ]; then
-                wid=$(tmux display -p -t "$origin" '#{window_id}')
+                widx=$(tmux display -p -t "$origin" '#{window_index}')
             else
-                wid=$(tmux display -p '#{window_id}')
+                widx=$(tmux display -p '#{window_index}')
             fi
         else
-            wid=$(tmux display -p '#{window_id}')
+            widx=$(tmux display -p '#{window_index}')
         fi
-        echo "${prefix}-${wid}"
+        echo "${prefix}-${widx}"
     else
         local name
         name="$(envvar_value FLOAX_SESSION_NAME)"
