@@ -106,7 +106,10 @@ is_tmux_version_supported() {
 }
 
 tmux_popup() {
-    FLOAX_SESSION_NAME="$(resolve_session_name)"
+    # Use already-resolved session name from floax.sh, only resolve if unset
+    if [ -z "$FLOAX_SESSION_NAME" ]; then
+        FLOAX_SESSION_NAME="$(resolve_session_name)"
+    fi
     current_dir=$(tmux display -p '#{pane_current_path}')
     scratch_path=$(tmux display -t "$FLOAX_SESSION_NAME" -p '#{pane_current_path}' 2>/dev/null)
     if [ -n "$scratch_path" ] && [ "$scratch_path" != "$current_dir" ] && [ "$FLOAX_CHANGE_PATH" = "true" ]; then
