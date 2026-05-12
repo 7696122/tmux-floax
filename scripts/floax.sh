@@ -4,9 +4,10 @@ CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CURRENT_DIR/utils.sh"
 
 FLOAX_SESSION_NAME="$(resolve_session_name)"
-tmux setenv -g ORIGIN_SESSION "$(tmux display -p '#{session_name}')"
+CURRENT_SESSION="$(tmux display -p '#{session_name}')"
 
-if [ "$(tmux display-message -p '#{session_name}')" = "$FLOAX_SESSION_NAME" ]; then
+# Detect if we're inside the popup: current session matches the resolved scratch name
+if [ "$CURRENT_SESSION" = "$FLOAX_SESSION_NAME" ]; then
     unset_bindings
 
     if [ -z "$FLOAX_TITLE" ]; then
@@ -16,6 +17,7 @@ if [ "$(tmux display-message -p '#{session_name}')" = "$FLOAX_SESSION_NAME" ]; t
     tmux setenv -g FLOAX_TITLE "$FLOAX_TITLE"
     tmux detach-client
 else
+    tmux setenv -g ORIGIN_SESSION "$CURRENT_SESSION"
     set_bindings
 
     # Check if the session 'scratch' exists
