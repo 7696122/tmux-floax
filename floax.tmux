@@ -16,4 +16,8 @@ tmux setenv -g FLOAX_TITLE "$(tmux_option_or_fallback '@floax-title' "${DEFAULT_
 tmux setenv -g FLOAX_CHANGE_PATH "$(tmux_option_or_fallback '@floax-change-path' 'true')" 
 tmux setenv -g FLOAX_SESSION_NAME "$(tmux_option_or_fallback '@floax-session-name' "${DEFAULT_SESSION_NAME}")"
 
+# Per-window sessions: set the option to control resolve_session_name()
+# Default is true; set @floax-per-window to 'false' for old single-session behavior.
+# The option is read at runtime, no envvar needed here.
+
 eval "$(tmux showenv -s)"

@@ -3,10 +3,8 @@
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CURRENT_DIR/utils.sh"
 
+FLOAX_SESSION_NAME="$(resolve_session_name)"
 tmux setenv -g ORIGIN_SESSION "$(tmux display -p '#{session_name}')"
-if [ -z "$FLOAX_SESSION_NAME" ]; then
-    FLOAX_SESSION_NAME="$DEFAULT_SESSION_NAME"
-fi
 
 if [ "$(tmux display-message -p '#{session_name}')" = "$FLOAX_SESSION_NAME" ]; then
     unset_bindings

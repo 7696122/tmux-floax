@@ -3,6 +3,9 @@
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CURRENT_DIR/utils.sh"
 
+# Resolve per-window session name for this context
+FLOAX_SESSION_NAME="$(resolve_session_name)"
+
 # Get the outer client's tty so we can target it after detaching the inner client.
 # Must be called BEFORE tmux detach-client.
 get_outer_client() {
@@ -23,6 +26,7 @@ resize() {
         return
     fi
     ORIGIN_SESSION="$(envvar_value ORIGIN_SESSION)"
+    FLOAX_SESSION_NAME="$(resolve_session_name)"
     if [ $((current_height+step)) -gt "$(tmux display -p -t "${ORIGIN_SESSION}:" '#{window_height}')" ] || 
         [ $((current_width+step)) -gt "$(tmux display -p -t "${ORIGIN_SESSION}:" '#{window_width}')" ]; then
         return

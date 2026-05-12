@@ -5,9 +5,7 @@ source "$CURRENT_DIR/utils.sh"
 
 # Must set these BEFORE using them in functions
 ORIGIN_SESSION="$(envvar_value ORIGIN_SESSION)"
-if [ -z "$FLOAX_SESSION_NAME" ]; then
-    FLOAX_SESSION_NAME="$DEFAULT_SESSION_NAME"
-fi
+FLOAX_SESSION_NAME="$(resolve_session_name)"
 
 embed() {
     unset_bindings

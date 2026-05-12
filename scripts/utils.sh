@@ -4,6 +4,45 @@ envvar_value() {
     tmux showenv -g "$1" | cut -d '=' -f 2-
 }
 
+# Resolve per-window session name.
+# If @floax-per-window is true (or unset), returns "<prefix>-<window_id>".
+# Falls back to the global FLOAX_SESSION_NAME or default 'scratch'.
+# When called from inside the popup, uses ORIGIN_SESSION to get the correct window_id.
+resolve_session_name() {
+    local per_window
+    per_window="$(tmux_option_or_fallback '@floax-per-window' 'true')"
+    if [ "$per_window" = 'true' ]; then
+        local prefix
+        prefix="$(envvar_value FLOAX_SESSION_NAME)"
+        if [ -z "$prefix" ]; then
+            prefix="$DEFAULT_SESSION_NAME"
+        fi
+        local wid
+        # If inside popup (scratch session), use ORIGIN_SESSION to get the outer window_id
+        local origin
+        origin="$(envvar_value ORIGIN_SESSION)"
+        if [ -n "$origin" ]; then
+            local current_session
+            current_session=$(tmux display -p '#{session_name}')
+            if [ "$current_session" != "$origin" ]; then
+                wid=$(tmux display -p -t "$origin" '#{window_id}')
+            else
+                wid=$(tmux display -p '#{window_id}')
+            fi
+        else
+            wid=$(tmux display -p '#{window_id}')
+        fi
+        echo "${prefix}-${wid}"
+    else
+        local name
+        name="$(envvar_value FLOAX_SESSION_NAME)"
+        if [ -z "$name" ]; then
+            name="$DEFAULT_SESSION_NAME"
+        fi
+        echo "$name"
+    fi
+}
+
 tmux_option_or_fallback() {
 	local option_value
 	option_value="$(tmux show-option -gqv "$1")"
@@ -66,13 +105,10 @@ is_tmux_version_supported() {
 }
 
 tmux_popup() {
-    if [ -z "$FLOAX_SESSION_NAME" ]; then
-        FLOAX_SESSION_NAME="$DEFAULT_SESSION_NAME"
-    fi
-    # TODO: make this optional:
+    FLOAX_SESSION_NAME="$(resolve_session_name)"
     current_dir=$(tmux display -p '#{pane_current_path}')
-    scratch_path=$(tmux display -t "$FLOAX_SESSION_NAME" -p '#{pane_current_path}')
-    if [ "$scratch_path" != "$current_dir" ] && [ "$FLOAX_CHANGE_PATH" = "true" ]; then
+    scratch_path=$(tmux display -t "$FLOAX_SESSION_NAME" -p '#{pane_current_path}' 2>/dev/null)
+    if [ -n "$scratch_path" ] && [ "$scratch_path" != "$current_dir" ] && [ "$FLOAX_CHANGE_PATH" = "true" ]; then
         tmux send-keys -R -t "$FLOAX_SESSION_NAME" " cd \"$current_dir\"" C-m
     fi
 
@@ -99,9 +135,8 @@ pop_with_client() {
         FLOAX_TITLE="$DEFAULT_TITLE"
     fi
 
-    FLOAX_SESSION_NAME=$(envvar_value FLOAX_SESSION_NAME)
     if [ -z "$FLOAX_SESSION_NAME" ]; then
-        FLOAX_SESSION_NAME="$DEFAULT_SESSION_NAME"
+        FLOAX_SESSION_NAME="$(resolve_session_name)"
     fi
 
     tmux set-option -t "$FLOAX_SESSION_NAME" detach-on-destroy on
@@ -126,9 +161,8 @@ pop() {
         FLOAX_TITLE="$DEFAULT_TITLE"
     fi
 
-    FLOAX_SESSION_NAME=$(envvar_value FLOAX_SESSION_NAME)
     if [ -z "$FLOAX_SESSION_NAME" ]; then
-        FLOAX_SESSION_NAME="$DEFAULT_SESSION_NAME"
+        FLOAX_SESSION_NAME="$(resolve_session_name)"
     fi
 
     tmux set-option -t "$FLOAX_SESSION_NAME" detach-on-destroy on
